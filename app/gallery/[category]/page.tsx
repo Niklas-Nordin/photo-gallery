@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import type { Category } from "@/types/gallery";
 import AlbumGrid from "@/components/gallery/AlbumGrid";
+import PreviousPageButton from "@/components/gallery/PreviousPageButton";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -50,6 +51,7 @@ export default function CategoryPage() {
 
   return (
     <main className="px-6 py-10">
+      <PreviousPageButton />
       <h1 className="mb-6 text-3xl font-bold">{data.name}</h1>
 
       <AlbumGrid

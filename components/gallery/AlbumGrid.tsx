@@ -1,7 +1,6 @@
 // Will contain an amount of AlbumCards components
 import type { Album } from "@/types/gallery";
 import AlbumCard from "./AlbumCard";
-import PreviousPageButton from "./PreviousPageButton";
 
 type AlbumGridProps = {
   albums: Album[];
@@ -20,7 +19,6 @@ export default function AlbumGrid({
 
   return (
     <>
-      <PreviousPageButton />
       <p className="mb-6 text-[var(--wine-red)]/80">
         Choose an album to view its images.
       </p>

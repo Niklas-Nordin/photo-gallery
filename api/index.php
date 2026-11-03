@@ -142,6 +142,140 @@ function getImages(
 $category = $_GET['category'] ?? null;
 $album = $_GET['album'] ?? null;
 $latest = $_GET['latest'] ?? null;
+$search = $_GET['search'] ?? null;
+
+
+/*
+|--------------------------------------------------------------------------
+| Global sökning efter kategorier och album
+| GET /gallery-api/?search=dalarö
+|--------------------------------------------------------------------------
+*/
+
+if ($search !== null) {
+    $searchTerm = trim($search);
+
+    $matchedCategories = [];
+    $matchedAlbums = [];
+
+    $normalizeSearch = function ($value) {
+        $value = mb_strtolower($value, 'UTF-8');
+
+        return str_replace(
+            ['å', 'ä', 'ö'],
+            ['a', 'a', 'o'],
+            $value
+        );
+    };
+
+    $normalizedTerm = $normalizeSearch($searchTerm);
+
+    if ($searchTerm !== '') {
+        foreach (scandir($publicPath) as $categoryName) {
+            if ($categoryName === '.' || $categoryName === '..') {
+                continue;
+            }
+
+            $categoryPath = $publicPath . '/' . $categoryName;
+
+            if (!is_dir($categoryPath)) {
+                continue;
+            }
+
+            $categoryDisplayName = formatName($categoryName);
+
+            $categoryMatches = str_contains(
+                $normalizeSearch($categoryDisplayName),
+                $normalizedTerm
+            );
+
+            // Lägg till kategorin om dess namn matchar.
+            if ($categoryMatches) {
+                $matchedCategories[] = [
+                    'name' => $categoryDisplayName,
+                    'slug' => $categoryName,
+                ];
+            }
+
+            foreach (scandir($categoryPath) as $albumName) {
+                if ($albumName === '.' || $albumName === '..') {
+                    continue;
+                }
+
+                $albumPath = $categoryPath . '/' . $albumName;
+
+                if (!is_dir($albumPath)) {
+                    continue;
+                }
+
+                $thumbnailPath = $albumPath . '/images/thumbnails';
+                $largePath = $albumPath . '/images/large';
+
+                if (
+                    !is_dir($thumbnailPath) ||
+                    !is_dir($largePath)
+                ) {
+                    continue;
+                }
+
+                $images = getImages(
+                    $thumbnailPath,
+                    $largePath,
+                    $categoryName,
+                    $albumName,
+                    $allowedExtensions
+                );
+
+                // Hoppa över album som inte innehåller giltiga bilder.
+                if (count($images) === 0) {
+                    continue;
+                }
+
+                $albumDisplayName = formatName($albumName);
+
+                $albumMatches = str_contains(
+                    $normalizeSearch($albumDisplayName),
+                    $normalizedTerm
+                );
+
+                // Om kategorinamnet matchar ska dess album också
+                // kunna hittas genom den globala sökningen.
+                if (!$albumMatches && !$categoryMatches) {
+                    continue;
+                }
+
+                $covers = [];
+
+                foreach (array_slice($images, 0, 4) as $image) {
+                    $covers[] = [
+                        'name' => $image['name'],
+                        'thumbnail' => $image['thumbnail'],
+                    ];
+                }
+
+                $matchedAlbums[] = [
+                    'name' => $albumDisplayName,
+                    'slug' => createSlug($albumName),
+                    'folder' => $albumName,
+                    'categoryName' => $categoryDisplayName,
+                    'categorySlug' => $categoryName,
+                    'imageCount' => count($images),
+                    'covers' => $covers,
+                ];
+            }
+        }
+    }
+
+    echo json_encode(
+        [
+            'categories' => $matchedCategories,
+            'albums' => $matchedAlbums,
+        ],
+        JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT
+    );
+
+    exit;
+}
 
 /*
 |--------------------------------------------------------------------------

@@ -1,44 +1,79 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
-import type { Category } from "@/types/gallery";
+import type { Category, Album } from "@/types/gallery";
 import CategoryGrid from "@/components/gallery/CategoryGrid";
+import LatestAlbums from "@/components/gallery/LatestAlbums";
+import PreviousPageButton from "@/components/gallery/PreviousPageButton";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
+type LatestAlbum = Album & {
+  categorySlug: string;
+  timestamp: number;
+};
+
 export default function GalleryPage() {
   const [categories, setCategories] = useState<Category[]>([]);
+  const [latestAlbums, setLatestAlbums] = useState<LatestAlbum[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    async function fetchCategories() {
+    async function fetchGalleryData() {
       try {
-        const response = await fetch(`${API_URL}/`);
+        const [categoriesResponse, latestResponse] = await Promise.all([
+          fetch(`${API_URL}/`),
+          fetch(`${API_URL}/?latest=5`),
+        ]);
 
-        if (!response.ok) {
-          throw new Error("Could not fetch categories");
+        if (!categoriesResponse.ok || !latestResponse.ok) {
+          throw new Error("Could not fetch gallery data");
         }
 
-        const data: Category[] = await response.json();
-        setCategories(data);
+        const categoriesData: Category[] =
+          await categoriesResponse.json();
+
+        const latestData: LatestAlbum[] =
+          await latestResponse.json();
+
+        setCategories(categoriesData);
+        setLatestAlbums(latestData);
       } catch (error) {
-        console.error("Error fetching categories:", error);
+        console.error("Error fetching gallery data:", error);
       } finally {
         setLoading(false);
       }
     }
 
-    fetchCategories();
+    fetchGalleryData();
   }, []);
 
   return (
     <main className="px-6 py-10">
-      <h1 className="mb-6 text-3xl font-bold">Gallery</h1>
+
+      <PreviousPageButton />
 
       {loading ? (
         <p>Loading...</p>
       ) : (
-        <CategoryGrid categories={categories} />
+        <>
+          {latestAlbums.length > 0 && (
+            <LatestAlbums
+              albums={latestAlbums}
+              hrefPrefix="/gallery"
+            />
+          )}
+
+          <h1 className="mb-6 text-3xl font-bold">
+            Categories
+          </h1>
+          <p className="mb-6 text-[var(--wine-red)]/80">
+            Choose a category to view its albums.
+          </p>
+
+          <CategoryGrid categories={categories} />
+        </>
       )}
     </main>
   );

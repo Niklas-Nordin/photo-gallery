@@ -1,64 +1,127 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { useState } from "react";
+import GallerySearch from "../gallery/GallerySearch";
 
 function Navbar() {
-    const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
 
-    const toggleMenu = () => {
-        setIsOpen(!isOpen);
-    };
-    
+  const toggleMenu = () => {
+    setIsOpen((prev) => !prev);
+  };
+
+  const closeMenu = () => {
+    setIsOpen(false);
+  };
+
   return (
-    <nav className="bg-wine-red py-4 px-6 border-b border-[var(--border-color)] text-[var(--background)] font-bold sticky top-0 z-50">
-        <div className="flex items-center justify-between">
-            <div className="font-bold text-xl">Photo Gallery</div>
-            <div className="hidden space-x-4 lg:flex">
-            <Link href="/" className="hover:underline underline-offset-6">
-                Home
-            </Link>
-            <Link href="/gallery" className="hover:underline underline-offset-6">
-                Public Gallery
-            </Link>
-            <Link href="/private" className="hover:underline underline-offset-6">
-                Private Gallery
-            </Link>
-            <Link href="/about" className="hover:underline underline-offset-6">
-                About
-            </Link>
-        </div>
-            
-        
-        <div className="lg:hidden z-50">
-            {isOpen ? (
-                <Image src="/close.svg" alt="Close Menu" width={30} height={30} className="cursor-pointer lg:hidden" onClick={toggleMenu} />
-            ) : (
-                <Image src="/hamburger-menu.svg" alt="Hamburger Menu" width={30} height={30} className="cursor-pointer lg:hidden" onClick={toggleMenu} />
-            )}
+    <nav className="sticky top-0 z-50 border-b border-[var(--border-color)] bg-wine-red px-4 py-3 text-[var(--background)] sm:px-6">
 
+      {/* Övre raden */}
+      <div className="relative z-[60] flex items-center justify-between gap-4">
+
+        <Link
+          href="/"
+          className="shrink-0 text-xl font-bold"
+          onClick={closeMenu}
+        >
+          Photo Gallery
+        </Link>
+
+        {/* Desktop navigation */}
+        <div className="hidden items-center gap-4 text-base lg:flex xl:gap-6 xl:text-lg">
+          <Link href="/" className="hover:underline underline-offset-6">
+            Home
+          </Link>
+          <Link href="/gallery" className="hover:underline underline-offset-6">
+            Public Gallery
+          </Link>
+          <Link href="/private" className="hover:underline underline-offset-6">
+            Private Gallery
+          </Link>
+          <Link href="/about" className="hover:underline underline-offset-6">
+            About
+          </Link>
         </div>
 
-            {isOpen && (
-                <div className="fixed inset-0 z-30" onClick={toggleMenu}>
-                    <div className="absolute top-0 right-0 bg-background border border-[var(--border-color)] rounded-lg shadow-lg p-4 pt-14 flex flex-col space-y-2 min-h-screen w-1/2 z-40 lg:hidden" onClick={(e) => e.stopPropagation()}>
-                        <Link href="/" className="hover:underline underline-offset-6" onClick={toggleMenu}>
-                            Home
-                        </Link>
-                        <Link href="/gallery" className="hover:underline underline-offset-6" onClick={toggleMenu}>
-                            Public Gallery
-                        </Link>
-                        <Link href="/private" className="hover:underline underline-offset-6" onClick={toggleMenu}>
-                            Private Gallery
-                        </Link>
-                        <Link href="/about" className="hover:underline underline-offset-6" onClick={toggleMenu}>
-                            About
-                        </Link>
-                    </div>
-                </div>
-            )}
+        {/* Desktop search */}
+        <div className="hidden lg:block lg:w-96">
+          <GallerySearch />
         </div>
+
+        {/* Mobile menu button */}
+        <button
+          type="button"
+          onClick={toggleMenu}
+          aria-label={isOpen ? "Stäng meny" : "Öppna meny"}
+          aria-expanded={isOpen}
+          className="relative z-[60] flex h-8 w-8 shrink-0 items-center justify-center lg:hidden"
+        >
+          {isOpen ? (
+            /* Eget kryss */
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              className="h-7 w-7 cursor-pointer"
+              aria-hidden="true"
+            >
+              <path
+                d="M6 6L18 18M18 6L6 18"
+                stroke="#6B2635"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+            </svg>
+          ) : (
+            /* Egen hamburgermeny */
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              className="h-7 w-7 cursor-pointer"
+              aria-hidden="true"
+            >
+              <path
+                d="M3 6H21M3 12H21M3 18H21"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+            </svg>
+          )}
+        </button>
+      </div>
+
+      {/* Mobile search - egen rad */}
+      <div className="relative z-[40] mt-3 w-full lg:hidden">
+        <GallerySearch />
+      </div>
+
+      {/* Mobile menu overlay */}
+      {isOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/40 lg:hidden"
+          onClick={closeMenu}
+        >
+          <div
+            className="absolute right-0 top-0 flex min-h-screen w-3/4 max-w-xs flex-col gap-5 border-l border-[var(--border-color)] bg-background p-6 pt-20 text-[var(--wine-red)] shadow-xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <Link href="/" onClick={closeMenu}>
+              Home
+            </Link>
+            <Link href="/gallery" onClick={closeMenu}>
+              Public Gallery
+            </Link>
+            <Link href="/private" onClick={closeMenu}>
+              Private Gallery
+            </Link>
+            <Link href="/about" onClick={closeMenu}>
+              About
+            </Link>
+          </div>
+        </div>
+      )}
     </nav>
   );
 }

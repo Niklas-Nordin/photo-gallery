@@ -10,7 +10,7 @@ interface LatestAlbumsProps {
   hrefPrefix?: string;
 }
 
-export default function LatestAlbumsSection({ 
+export default function LatestAlbums({ 
   albums, 
   hrefPrefix = "/gallery" 
 }: LatestAlbumsProps) {
@@ -30,14 +30,13 @@ export default function LatestAlbumsSection({
   if (!albums || albums.length === 0) return null;
 
   return (
-    <section className="w-full py-12 px-4 sm:px-6 lg:px-8 bg-[var(--background)]">
-      <div className="max-w-7xl mx-auto">
+    <section className="w-full bg-transparent">
+      <div>
       {/* Rubrik & Pil-kontroller */}
-        <div className="w-full bg-black/50 h-[1px] mb-10"></div>
-          <div className="flex items-end justify-between mb-6 mt-6">
+          <div className="flex items-center justify-between py-6">
             <div>
-              <h2 className="font-serif text-3xl sm:text-4xl text-foreground mt-1">
-                Senast uppladdade album
+              <h2 className="font-serif text-3xl sm:text-4xl text-foreground">
+                My latest albums
               </h2>
             </div>
 
@@ -82,7 +81,6 @@ export default function LatestAlbumsSection({
             </div>
           ))}
         </div>
-        <div className="w-full bg-black/50 h-[1px] mt-10"></div>
       </div>
 
     </section>
