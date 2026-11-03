@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -19,34 +20,38 @@ function Navbar() {
     <nav className="sticky top-0 z-50 border-b border-[var(--border-color)] bg-wine-red px-4 py-3 text-[var(--background)] sm:px-6">
 
       {/* Övre raden */}
-      <div className="relative z-[60] flex items-center justify-between gap-4">
+      <div className="relative z-[60] grid grid-cols-[1fr_auto_auto] items-center lg:grid-cols-[1fr_auto_1fr]">
 
+        {/* Logo */}
         <Link
           href="/"
-          className="shrink-0 text-xl font-bold"
+          className="justify-self-start whitespace-nowrap text-xl font-bold"
           onClick={closeMenu}
         >
           Photo Gallery
         </Link>
 
         {/* Desktop navigation */}
-        <div className="hidden items-center gap-4 text-base lg:flex xl:gap-6 xl:text-lg">
-          <Link href="/" className="hover:underline underline-offset-6">
+        <div className="hidden items-center justify-center gap-4 text-base lg:flex xl:gap-8 xl:text-lg">
+          <Link href="/" className="whitespace-nowrap hover:underline underline-offset-6">
             Home
           </Link>
-          <Link href="/gallery" className="hover:underline underline-offset-6">
+          <Link href="/gallery" className="whitespace-nowrap hover:underline underline-offset-6">
             Public Gallery
           </Link>
-          <Link href="/private" className="hover:underline underline-offset-6">
+          <Link href="/private" className="whitespace-nowrap hover:underline underline-offset-6">
             Private Gallery
           </Link>
-          <Link href="/about" className="hover:underline underline-offset-6">
+          <Link href="/about" className="whitespace-nowrap hover:underline underline-offset-6">
             About
+          </Link>
+          <Link href="/contact" className="whitespace-nowrap hover:underline underline-offset-6">
+            Contact
           </Link>
         </div>
 
         {/* Desktop search */}
-        <div className="hidden lg:block lg:w-96">
+        <div className="hidden w-110 justify-self-end lg:block">
           <GallerySearch />
         </div>
 
@@ -56,7 +61,7 @@ function Navbar() {
           onClick={toggleMenu}
           aria-label={isOpen ? "Stäng meny" : "Öppna meny"}
           aria-expanded={isOpen}
-          className="relative z-[60] flex h-8 w-8 shrink-0 items-center justify-center lg:hidden"
+          className="relative z-[60] flex h-8 w-8 shrink-0 items-center justify-center justify-self-end lg:hidden"
         >
           {isOpen ? (
             /* Eget kryss */
@@ -107,17 +112,20 @@ function Navbar() {
             className="absolute right-0 top-0 flex min-h-screen w-3/4 max-w-xs flex-col gap-5 border-l border-[var(--border-color)] bg-background p-6 pt-20 text-[var(--wine-red)] shadow-xl"
             onClick={(event) => event.stopPropagation()}
           >
-            <Link href="/" onClick={closeMenu}>
+            <Link href="/" onClick={closeMenu} className="whitespace-nowrap hover:underline underline-offset-6">
               Home
             </Link>
-            <Link href="/gallery" onClick={closeMenu}>
+            <Link href="/gallery" onClick={closeMenu} className="whitespace-nowrap hover:underline underline-offset-6">
               Public Gallery
             </Link>
-            <Link href="/private" onClick={closeMenu}>
+            <Link href="/private" onClick={closeMenu} className="whitespace-nowrap hover:underline underline-offset-6">
               Private Gallery
             </Link>
-            <Link href="/about" onClick={closeMenu}>
+            <Link href="/about" onClick={closeMenu} className="whitespace-nowrap hover:underline underline-offset-6">
               About
+            </Link>
+            <Link href="/contact" onClick={closeMenu} className="whitespace-nowrap hover:underline underline-offset-6">
+              Contact
             </Link>
           </div>
         </div>
