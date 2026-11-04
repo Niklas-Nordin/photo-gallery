@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import GallerySearch from "../gallery/GallerySearch";
+import { usePathname } from "next/navigation";
 
 function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
@@ -14,6 +15,20 @@ function Navbar() {
 
   const closeMenu = () => {
     setIsOpen(false);
+  };
+
+  const pathname = usePathname();
+
+  const getLinkClass = (href: string) => {
+    const isActive =
+      pathname === href ||
+      (href !== "/" && pathname.startsWith(`${href}/`));
+
+    return `whitespace-nowrap transition-all duration-200 ${
+      isActive
+        ? "font-bold underline underline-offset-8 decoration-2 decoration-[var(--background)]"
+        : "hover:underline underline-offset-8 hover:decoration-2"
+    }`;
   };
 
   return (
@@ -33,19 +48,19 @@ function Navbar() {
 
         {/* Desktop navigation */}
         <div className="hidden items-center justify-center gap-4 text-base lg:flex xl:gap-8 xl:text-lg">
-          <Link href="/" className="whitespace-nowrap hover:underline underline-offset-6">
+          <Link href="/" className={getLinkClass("/")} onClick={closeMenu}>
             Home
           </Link>
-          <Link href="/gallery" className="whitespace-nowrap hover:underline underline-offset-6">
+          <Link href="/gallery" className={getLinkClass("/gallery")} onClick={closeMenu}>
             Public Gallery
           </Link>
-          <Link href="/private" className="whitespace-nowrap hover:underline underline-offset-6">
+          <Link href="/private" className={getLinkClass("/private")} onClick={closeMenu}>
             Private Gallery
           </Link>
-          <Link href="/about" className="whitespace-nowrap hover:underline underline-offset-6">
+          <Link href="/about" className={getLinkClass("/about")} onClick={closeMenu}>
             About
           </Link>
-          <Link href="/contact" className="whitespace-nowrap hover:underline underline-offset-6">
+          <Link href="/contact" className={getLinkClass("/contact")} onClick={closeMenu}>
             Contact
           </Link>
         </div>
@@ -112,19 +127,19 @@ function Navbar() {
             className="absolute right-0 top-0 flex min-h-screen w-3/4 max-w-xs flex-col gap-5 border-l border-[var(--border-color)] bg-background p-6 pt-20 text-[var(--wine-red)] shadow-xl"
             onClick={(event) => event.stopPropagation()}
           >
-            <Link href="/" onClick={closeMenu} className="whitespace-nowrap hover:underline underline-offset-6">
+            <Link href="/" onClick={closeMenu} className={getLinkClass("/")}>
               Home
             </Link>
-            <Link href="/gallery" onClick={closeMenu} className="whitespace-nowrap hover:underline underline-offset-6">
+            <Link href="/gallery" onClick={closeMenu} className={getLinkClass("/gallery")}>
               Public Gallery
             </Link>
-            <Link href="/private" onClick={closeMenu} className="whitespace-nowrap hover:underline underline-offset-6">
+            <Link href="/private" onClick={closeMenu} className={getLinkClass("/private")}>
               Private Gallery
             </Link>
-            <Link href="/about" onClick={closeMenu} className="whitespace-nowrap hover:underline underline-offset-6">
+            <Link href="/about" onClick={closeMenu} className={getLinkClass("/about")}>
               About
             </Link>
-            <Link href="/contact" onClick={closeMenu} className="whitespace-nowrap hover:underline underline-offset-6">
+            <Link href="/contact" onClick={closeMenu} className={getLinkClass("/contact")}>
               Contact
             </Link>
           </div>
