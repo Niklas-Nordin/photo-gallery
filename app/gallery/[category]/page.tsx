@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import type { Category } from "@/types/gallery";
 import AlbumGrid from "@/components/gallery/AlbumGrid";
 import PreviousPageButton from "@/components/gallery/PreviousPageButton";
+import GallerySort from "@/components/gallery/GallerySort";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -14,6 +15,44 @@ export default function CategoryPage() {
 
   const [data, setData] = useState<Category | null>(null);
   const [loading, setLoading] = useState(true);
+  const [sortBy, setSortBy] = useState("name-asc");
+
+  const sortedAlbums = useMemo(() => {
+  const albums = [...(data?.albums ?? [])];
+
+  switch (sortBy) {
+    case "name-desc":
+      return albums.sort((a, b) =>
+        b.name.localeCompare(a.name, "sv")
+      );
+
+    case "newest":
+      return albums.sort(
+        (a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0)
+      );
+
+    case "oldest":
+      return albums.sort(
+        (a, b) => (a.timestamp ?? 0) - (b.timestamp ?? 0)
+      );
+
+    case "images-desc":
+      return albums.sort(
+        (a, b) => (b.imageCount ?? 0) - (a.imageCount ?? 0)
+      );
+
+    case "images-asc":
+      return albums.sort(
+        (a, b) => (a.imageCount ?? 0) - (b.imageCount ?? 0)
+      );
+
+    case "name-asc":
+    default:
+      return albums.sort((a, b) =>
+        a.name.localeCompare(b.name, "sv")
+      );
+    }
+  }, [data?.albums, sortBy]);
 
   useEffect(() => {
     async function fetchAlbums() {
@@ -54,10 +93,22 @@ export default function CategoryPage() {
       <PreviousPageButton />
       <h1 className="mb-6 text-3xl font-bold">{data.name}</h1>
 
-      <AlbumGrid
-        albums={data.albums ?? []}
-        categorySlug={category}
-      />
+      <div className="mb-6 flex justify-end">
+        <GallerySort
+          value={sortBy}
+          onChange={setSortBy}
+          options={[
+            { label: "Name A–Ö", value: "name-asc" },
+            { label: "Name Ö–A", value: "name-desc" },
+            { label: "Newest first", value: "newest" },
+            { label: "Oldest first", value: "oldest" },
+            { label: "Most images", value: "images-desc" },
+            { label: "Fewest images", value: "images-asc" },
+          ]}
+        />
+      </div>
+
+      <AlbumGrid albums={sortedAlbums} categorySlug={category} />
     </main>
   );
 }

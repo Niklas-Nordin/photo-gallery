@@ -1,11 +1,12 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Category, Album } from "@/types/gallery";
 import CategoryGrid from "@/components/gallery/CategoryGrid";
 import LatestAlbums from "@/components/gallery/LatestAlbums";
 import PreviousPageButton from "@/components/gallery/PreviousPageButton";
+import GallerySort from "@/components/gallery/GallerySort";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -18,6 +19,34 @@ export default function GalleryPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [latestAlbums, setLatestAlbums] = useState<LatestAlbum[]>([]);
   const [loading, setLoading] = useState(true);
+  const [sortBy, setSortBy] = useState("latest");
+
+  const sortedCategories = useMemo(() => {
+  const sorted = [...categories];
+
+  switch (sortBy) {
+    case "name-desc":
+      return sorted.sort((a, b) =>
+        b.name.localeCompare(a.name, "sv")
+      );
+
+    case "albums-desc":
+      return sorted.sort(
+        (a, b) => (b.albumCount ?? 0) - (a.albumCount ?? 0)
+      );
+
+    case "albums-asc":
+      return sorted.sort(
+        (a, b) => (a.albumCount ?? 0) - (b.albumCount ?? 0)
+      );
+
+    case "name-asc":
+      default:
+        return sorted.sort((a, b) =>
+          a.name.localeCompare(b.name, "sv")
+        );
+    }
+  }, [categories, sortBy]);
 
   useEffect(() => {
     async function fetchGalleryData() {
@@ -72,7 +101,20 @@ export default function GalleryPage() {
             Choose a category to view its albums.
           </p>
 
-          <CategoryGrid categories={categories} />
+          <div className="mb-6 flex justify-end">
+            <GallerySort
+              value={sortBy}
+              onChange={setSortBy}
+              options={[
+                { label: "Name A–Ö", value: "name-asc" },
+                { label: "Name Ö–A", value: "name-desc" },
+                { label: "Most albums", value: "albums-desc" },
+                { label: "Fewest albums", value: "albums-asc" },
+              ]}
+            />
+          </div>
+
+          <CategoryGrid categories={sortedCategories} />
         </>
       )}
     </main>

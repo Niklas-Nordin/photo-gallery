@@ -14,6 +14,7 @@ export type Album = {
   slug: string;
   folder: string;
   imageCount?: number;
+  timestamp?: number;
   images?: GalleryImage[];
   covers?: GalleryCover[];
 };
@@ -21,6 +22,7 @@ export type Album = {
 export type Category = {
   name: string;
   slug: string;
+  albumCount?: number;
   albums?: Album[];
   covers?: GalleryCover[];
 };

@@ -132,6 +132,32 @@ function getImages(
     return $images;
 }
 
+// Hämtar den senaste ändringstiden bland albumets bildfiler.
+function getLatestImageTimestamp($images, $thumbnailPath, $largePath) {
+    $latestTimestamp = 0;
+
+    foreach ($images as $image) {
+        $thumbnailFile = $thumbnailPath . '/' . $image['name'];
+        $largeFile = $largePath . '/' . $image['name'];
+
+        if (is_file($thumbnailFile)) {
+            $latestTimestamp = max(
+                $latestTimestamp,
+                filemtime($thumbnailFile)
+            );
+        }
+
+        if (is_file($largeFile)) {
+            $latestTimestamp = max(
+                $latestTimestamp,
+                filemtime($largeFile)
+            );
+        }
+    }
+
+    return $latestTimestamp;
+}
+
 
 /*
 |--------------------------------------------------------------------------
@@ -318,7 +344,11 @@ if ($latest !== null) {
             }
 
             // Hämta albumets skapelse/ändringstid baserat på mappen eller filerna
-            $albumTimestamp = filemtime($albumPath);
+            $albumTimestamp = getLatestImageTimestamp(
+                $images,
+                $thumbnailPath,
+                $largePath
+            );
 
             $allAlbums[] = [
                 'name' => formatName($albumName),
@@ -506,6 +536,9 @@ if ($category === null) {
             'slug' =>
                 $categoryName,
 
+            'albumCount' => 
+                count($albums),
+
             'albums' =>
                 $albums,
 
@@ -664,19 +697,15 @@ if ($album === null) {
         */
 
         $albums[] = [
-            // Visningsnamn
             'name' => formatName($albumName),
-
-            // URL
             'slug' => createSlug($albumName),
-
-            // Faktiskt mappnamn
             'folder' => $albumName,
-
-            // Antal bilder i albumet
             'imageCount' => count($images),
-
-            // Covers
+            'timestamp' => getLatestImageTimestamp(
+                $images,
+                $thumbnailPath,
+                $largePath
+            ),
             'covers' => $covers
         ];
     }
