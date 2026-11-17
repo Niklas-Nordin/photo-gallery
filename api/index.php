@@ -1,9 +1,101 @@
+
 <?php
 
+// Tillåt anrop från Next.js
 header('Access-Control-Allow-Origin: http://localhost:3000');
+header('Access-Control-Allow-Credentials: true');
+header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
+header('Access-Control-Allow-Headers: Content-Type');
+header('Vary: Origin');
+
 header('Content-Type: application/json; charset=utf-8');
 
+// Hantera CORS preflight
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+    http_response_code(204);
+    exit;
+}
+
+// Ladda autentiseringsfunktionerna
+require_once __DIR__ . '/auth.php';
+
+// Förhindra cachelagring av autentiseringssvar
+header('Cache-Control: no-store');
+
+// Läs vilken autentiseringsåtgärd som begärs
+$action = $_GET['action'] ?? null;
+
+// Kontrollera inloggningsstatus
+if ($action === 'status') {
+    echo json_encode([
+        'authenticated' => privateGalleryIsAuthenticated()
+    ]);
+    exit;
+}
+
+// Logga in
+if ($action === 'login') {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        http_response_code(405);
+        echo json_encode(['error' => 'Method not allowed']);
+        exit;
+    }
+
+    $input = json_decode(file_get_contents('php://input'), true);
+    $password = $input['password'] ?? '';
+
+    if (!is_string($password) || !privateGalleryVerifyPassword($password)) {
+        http_response_code(401);
+        echo json_encode(['error' => 'Incorrect password']);
+        exit;
+    }
+
+    privateGalleryCreateAuthCookie();
+
+    echo json_encode([
+        'success' => true,
+        'authenticated' => true
+    ]);
+    exit;
+}
+
+// Logga ut
+if ($action === 'logout') {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        http_response_code(405);
+        echo json_encode(['error' => 'Method not allowed']);
+        exit;
+    }
+
+    privateGalleryClearAuthCookie();
+
+    echo json_encode([
+        'success' => true,
+        'authenticated' => false
+    ]);
+    exit;
+}
+
+// Sökvägar till gallerierna
 $publicPath = __DIR__ . '/public';
+$privatePath = __DIR__ . '/private';
+
+// Avgör vilket galleri som ska användas
+$isPrivate = ($_GET['scope'] ?? 'public') === 'private';
+
+// Välj rätt rotmapp
+$galleryPath = $isPrivate ? $privatePath : $publicPath;
+
+// Kontrollera inloggning vid privata anrop
+if ($isPrivate && !privateGalleryIsAuthenticated()) {
+    http_response_code(401);
+
+    echo json_encode([
+        'error' => 'Authentication required'
+    ]);
+
+    exit;
+}
 
 $allowedExtensions = [
     'jpg',
@@ -12,6 +104,105 @@ $allowedExtensions = [
     'webp',
     'gif'
 ];
+
+
+// Hantera hämtning av privata bilder
+if ($action === 'image') {
+
+    // Bildfiler får endast hämtas av inloggade användare.
+    if (
+        ($_GET['scope'] ?? '') !== 'private' ||
+        !privateGalleryIsAuthenticated()
+    ) {
+        http_response_code(401);
+        exit;
+    }
+
+    if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+        http_response_code(405);
+        exit;
+    }
+
+    $type = $_GET['type'] ?? '';
+    $categoryName = $_GET['category'] ?? '';
+    $albumName = $_GET['album'] ?? '';
+    $fileName = $_GET['file'] ?? '';
+
+    // Kontrollera att parametrarna är giltiga.
+    if (
+        !in_array($type, ['thumbnail', 'large'], true) ||
+        $categoryName === '' ||
+        $albumName === '' ||
+        $fileName === '' ||
+        strpbrk($categoryName, '/\\') !== false ||
+        strpbrk($albumName, '/\\') !== false ||
+        strpbrk($fileName, '/\\') !== false ||
+        $categoryName === '.' ||
+        $categoryName === '..' ||
+        $albumName === '.' ||
+        $albumName === '..' ||
+        basename($fileName) !== $fileName ||
+        !isAllowedImage($fileName, $allowedExtensions)
+    ) {
+        http_response_code(400);
+        exit;
+    }
+
+    // Bygg sökvägen till bilden.
+    $imageFolder = $type === 'thumbnail' ? 'thumbnails' : 'large';
+
+    $imagePath = $privatePath
+        . '/' . $categoryName
+        . '/' . $albumName
+        . '/images/' . $imageFolder
+        . '/' . $fileName;
+
+        error_log('IMAGE PATH: ' . $imagePath);
+        error_log('REAL PATH: ' . realpath($imagePath));
+
+    // Kontrollera att filen verkligen finns.
+    $privateRoot = realpath($privatePath);
+    $realImagePath = realpath($imagePath);
+
+    if (
+        $privateRoot === false ||
+        $realImagePath === false ||
+        !str_starts_with(
+            $realImagePath,
+            $privateRoot . DIRECTORY_SEPARATOR
+        ) ||
+        !is_file($realImagePath)
+    ) {
+        http_response_code(404);
+        exit;
+    }
+
+    // Bestäm bildens MIME-typ.
+    $mimeTypes = [
+        'jpg' => 'image/jpeg',
+        'jpeg' => 'image/jpeg',
+        'png' => 'image/png',
+        'webp' => 'image/webp',
+        'gif' => 'image/gif'
+    ];
+
+    $extension = strtolower(
+        pathinfo($fileName, PATHINFO_EXTENSION)
+    );
+
+    // Skicka bilden till webbläsaren.
+    header('Content-Type: ' . $mimeTypes[$extension]);
+    header('Content-Length: ' . filesize($realImagePath));
+    header('X-Content-Type-Options: nosniff');
+    header('Cache-Control: private, no-store');
+
+    while (ob_get_level()) {
+        ob_end_clean();
+    }
+
+    readfile($realImagePath);
+    exit;
+}
 
 
 /*
@@ -89,7 +280,8 @@ function getImages(
     $largePath,
     $category,
     $albumFolder,
-    $allowedExtensions
+    $allowedExtensions,
+    $isPrivate = false
 ) {
 
     $images = [];
@@ -100,34 +292,42 @@ function getImages(
             continue;
         }
 
-
-        // Bara tillåtna bildformat
         if (!isAllowedImage($image, $allowedExtensions)) {
             continue;
         }
 
-
         $largeImagePath = $largePath . '/' . $image;
 
-
-        // Large-bilden måste finnas
         if (!is_file($largeImagePath)) {
             continue;
         }
 
+        if ($isPrivate) {
+            $apiBasePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
+
+            $thumbnailUrl = $apiBasePath . '/?action=image&scope=private&type=thumbnail'
+                . '&category=' . rawurlencode($category)
+                . '&album=' . rawurlencode($albumFolder)
+                . '&file=' . rawurlencode($image);
+
+            $largeUrl = $apiBasePath . '/?action=image&scope=private&type=large'
+                . '&category=' . rawurlencode($category)
+                . '&album=' . rawurlencode($albumFolder)
+                . '&file=' . rawurlencode($image);
+        } else {
+            $thumbnailUrl =
+                "/public/$category/$albumFolder/images/thumbnails/$image";
+
+            $largeUrl =
+                "/public/$category/$albumFolder/images/large/$image";
+        }
 
         $images[] = [
-
             'name' => $image,
-
-            'thumbnail' =>
-                "/public/$category/$albumFolder/images/thumbnails/$image",
-
-            'large' =>
-                "/public/$category/$albumFolder/images/large/$image"
+            'thumbnail' => $thumbnailUrl,
+            'large' => $largeUrl
         ];
     }
-
 
     return $images;
 }
@@ -197,12 +397,12 @@ if ($search !== null) {
     $normalizedTerm = $normalizeSearch($searchTerm);
 
     if ($searchTerm !== '') {
-        foreach (scandir($publicPath) as $categoryName) {
+        foreach (scandir($galleryPath) as $categoryName) {
             if ($categoryName === '.' || $categoryName === '..') {
                 continue;
             }
 
-            $categoryPath = $publicPath . '/' . $categoryName;
+            $categoryPath = $galleryPath . '/' . $categoryName;
 
             if (!is_dir($categoryPath)) {
                 continue;
@@ -249,7 +449,8 @@ if ($search !== null) {
                     $largePath,
                     $categoryName,
                     $albumName,
-                    $allowedExtensions
+                    $allowedExtensions,
+                    $isPrivate
                 );
 
                 // Hoppa över album som inte innehåller giltiga bilder.
@@ -314,9 +515,9 @@ if ($search !== null) {
 if ($latest !== null) {
     $allAlbums = [];
 
-    foreach (scandir($publicPath) as $categoryName) {
+    foreach (scandir($galleryPath) as $categoryName) {
         if ($categoryName === '.' || $categoryName === '..') continue;
-        $categoryPath = $publicPath . '/' . $categoryName;
+        $categoryPath = $galleryPath . '/' . $categoryName;
         if (!is_dir($categoryPath)) continue;
 
         foreach (scandir($categoryPath) as $albumName) {
@@ -330,7 +531,14 @@ if ($latest !== null) {
 
             if (!is_dir($thumbnailPath) || !is_dir($largePath)) continue;
 
-            $images = getImages($thumbnailPath, $largePath, $categoryName, $albumName, $allowedExtensions);
+            $images = getImages(
+                $thumbnailPath,
+                $largePath,
+                $categoryName,
+                $albumName,
+                $allowedExtensions,
+                $isPrivate
+            );
 
             if (count($images) === 0) continue;
 
@@ -390,14 +598,14 @@ if ($category === null) {
     $categories = [];
 
 
-    foreach (scandir($publicPath) as $categoryName) {
+    foreach (scandir($galleryPath) as $categoryName) {
 
         if ($categoryName === '.' || $categoryName === '..') {
             continue;
         }
 
 
-        $categoryPath = $publicPath . '/' . $categoryName;
+        $categoryPath = $galleryPath . '/' . $categoryName;
 
 
         // Bara mappar räknas som kategorier
@@ -459,7 +667,8 @@ if ($category === null) {
                 $largePath,
                 $categoryName,
                 $albumName,
-                $allowedExtensions
+                $allowedExtensions,
+                $isPrivate
             );
 
 
@@ -565,7 +774,7 @@ if ($category === null) {
 */
 
 $categoryPath =
-    $publicPath . '/' . $category;
+    $galleryPath . '/' . $category;
 
 
 if (!is_dir($categoryPath)) {
@@ -650,7 +859,8 @@ if ($album === null) {
             $largePath,
             $category,
             $albumName,
-            $allowedExtensions
+            $allowedExtensions,
+            $isPrivate
         );
 
 
@@ -852,7 +1062,8 @@ $images = getImages(
     $largePath,
     $category,
     $albumFolder,
-    $allowedExtensions
+    $allowedExtensions,
+    $isPrivate
 );
 
 
