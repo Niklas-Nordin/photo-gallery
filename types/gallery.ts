@@ -26,3 +26,9 @@ export type Category = {
   albums?: Album[];
   covers?: GalleryCover[];
 };
+
+type CoverCollageProps = {
+  covers?: GalleryCover[];
+  alt: string;
+  privateGallery?: boolean;
+};

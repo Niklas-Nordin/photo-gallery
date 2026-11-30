@@ -1,21 +1,18 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
+import type { Category } from "@/types/gallery";
+import CategoryGrid from "@/components/gallery/CategoryGrid";
+import PreviousPageButton from "@/components/gallery/PreviousPageButton";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
-
-type PrivateCategory = {
-  name: string;
-  slug: string;
-};
 
 export default function PrivatePage() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [categories, setCategories] = useState<PrivateCategory[]>([]);
-  const [loadingCategories, setLoadingCategories] = useState(false);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function checkAuth() {
@@ -29,6 +26,8 @@ export default function PrivatePage() {
       } catch (error) {
         console.error("Could not check authentication:", error);
         setIsAuthenticated(false);
+      } finally {
+        setLoading(false);
       }
     }
 
@@ -39,7 +38,7 @@ export default function PrivatePage() {
     if (isAuthenticated !== true) return;
 
     async function fetchCategories() {
-      setLoadingCategories(true);
+      setLoading(true);
 
       try {
         const response = await fetch(`${API_URL}/?scope=private`, {
@@ -55,13 +54,12 @@ export default function PrivatePage() {
       } catch (error) {
         console.error("Could not fetch categories:", error);
       } finally {
-        setLoadingCategories(false);
+        setLoading(false);
       }
     }
 
     fetchCategories();
   }, [isAuthenticated]);
-
 
   async function handleLogin(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -71,9 +69,7 @@ export default function PrivatePage() {
       const response = await fetch(`${API_URL}/?action=login`, {
         method: "POST",
         credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ password }),
       });
 
@@ -84,8 +80,8 @@ export default function PrivatePage() {
         return;
       }
 
-      setIsAuthenticated(true);
       setPassword("");
+      setIsAuthenticated(true);
     } catch (error) {
       console.error("Login failed:", error);
       setError("Something went wrong. Please try again.");
@@ -100,95 +96,87 @@ export default function PrivatePage() {
       });
 
       if (!response.ok) {
-        setError("Could not log out. Please try again.");
-        return;
+        throw new Error("Could not log out.");
       }
 
       setIsAuthenticated(false);
+      setCategories([]);
       setError("");
     } catch (error) {
       console.error("Logout failed:", error);
-      setError("Something went wrong. Please try again.");
+      setError("Could not log out. Please try again.");
     }
   }
 
-  if (isAuthenticated === null) {
-    return <p>Checking authentication...</p>;
+  if (loading && isAuthenticated === null) {
+    return <p className="p-6">Checking authentication...</p>;
   }
 
-
   return (
-    <main className="min-h-[70vh] flex items-center justify-center px-4 py-16">
-      <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-lg border border-[#bbb5b2]/40">
+    <main className="px-6 py-10">
+      <PreviousPageButton />
 
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-serif text-[#3D3029] mb-3">
-            Private Gallery
-          </h1>
-
-          <p className="text-[#3D3029]/70">
-            {isAuthenticated
-              ? "Welcome to your private gallery."
-              : "Enter the password to access the private gallery."}
+      {!isAuthenticated ? (
+        <div className="mx-auto max-w-md">
+          <h1 className="mb-6 text-3xl font-bold">Private Gallery</h1>
+          <p className="mb-6 text-[var(--wine-red)]/80">
+            Enter the password to access the private gallery.
           </p>
-        </div>
 
-        {isAuthenticated ? (
-          <div className="space-y-6">
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="w-full rounded-lg bg-[#6B2635] px-6 py-3 text-white font-medium transition hover:bg-[#521c29]"
-            >
-              Log out
-            </button>
-
-            <div>
-              <h2 className="mb-4 text-2xl font-serif text-[#3D3029]">
-                Categories
-              </h2>
-
-              {loadingCategories ? (
-                <p>Loading categories...</p>
-              ) : categories.length > 0 ? (
-                <ul className="space-y-2">
-                  {categories.map((category) => (
-                    <li key={category.slug} className="text-[#3D3029]">
-                      {category.name}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p>No categories found.</p>
-              )}
-            </div>
-          </div>
-        ) : (
           <form onSubmit={handleLogin} className="space-y-4">
             <input
               type="password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               placeholder="Password"
-              className="w-full rounded-lg border border-[#bbb5b2] bg-[#FFF8F5] px-4 py-3 text-[#171717] outline-none transition focus:border-[#6B2635] focus:ring-2 focus:ring-[#6B2635]/20"
+              required
+              className="w-full rounded-lg border border-[var(--border-color)] bg-white px-4 py-3"
             />
 
             <button
               type="submit"
-              className="w-full rounded-lg bg-[#6B2635] px-6 py-3 font-medium text-white transition hover:bg-[#521c29]"
+              className="w-full rounded-lg bg-[var(--wine-red)] px-6 py-3 font-medium text-white transition hover:opacity-90"
             >
               Log in
             </button>
 
             {error && (
-              <p className="text-sm text-red-600 text-center">
+              <p role="alert" className="text-center text-sm text-red-600">
                 {error}
               </p>
             )}
           </form>
-        )}
-      </div>
+        </div>
+      ) : (
+        <>
+          <div className="mb-8 flex items-center justify-between gap-4">
+            <div>
+              <h1 className="mb-2 text-3xl font-bold">Private Gallery</h1>
+              <p className="text-[var(--wine-red)]/80">
+                Choose a category to view its albums.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="shrink-0 rounded-full border border-[var(--wine-red)]/20 bg-[var(--wine-red)] px-4 py-2 text-sm text-white transition hover:bg-[var(--wine-red)]/80"
+            >
+              Log out
+            </button>
+          </div>
+
+          {loading ? (
+            <p>Loading...</p>
+          ) : (
+            <CategoryGrid
+              categories={categories}
+              hrefPrefix="/private"
+              privateGallery
+            />
+          )}
+        </>
+      )}
     </main>
   );
 }

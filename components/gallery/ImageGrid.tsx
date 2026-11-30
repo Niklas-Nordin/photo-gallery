@@ -8,9 +8,10 @@ import PreviousPageButton from "./PreviousPageButton";
 
 type ImageGridProps = {
   images: GalleryImage[];
+  privateGallery?: boolean;
 };
 
-export default function ImageGrid({ images }: ImageGridProps) {
+export default function ImageGrid({ images, privateGallery = false }: ImageGridProps) {
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
 
   const closeLightbox = useCallback(() => {
@@ -29,6 +30,7 @@ export default function ImageGrid({ images }: ImageGridProps) {
           <ImageCard
             key={`${image.name}-${index}`}
             image={image}
+            privateGallery={privateGallery}
             onClick={() => setSelectedIndex(index)}
           />
         ))}
@@ -38,6 +40,7 @@ export default function ImageGrid({ images }: ImageGridProps) {
         <Lightbox
           images={images}
           initialIndex={selectedIndex}
+          privateGallery={privateGallery}
           onClose={closeLightbox}
         />
       )}

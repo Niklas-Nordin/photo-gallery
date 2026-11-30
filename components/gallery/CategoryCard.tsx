@@ -5,11 +5,13 @@ import CoverCollage from "./CoverCollage";
 type CategoryCardProps = {
   category: Category;
   hrefPrefix?: string;
+  privateGallery?: boolean;
 };
 
 export default function CategoryCard({
   category,
   hrefPrefix = "/gallery",
+  privateGallery = false,
 }: CategoryCardProps) {
   const albumCount = category.albums?.length ?? 0;
 
@@ -23,6 +25,7 @@ export default function CategoryCard({
         <CoverCollage
           covers={category.covers}
           alt={category.name}
+          privateGallery={privateGallery}
         />
 
         {/* 1. Varmare och mjukare gradient i botten */}

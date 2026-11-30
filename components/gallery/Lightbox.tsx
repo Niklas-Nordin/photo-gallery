@@ -6,14 +6,19 @@ import type { GalleryImage } from "@/types/gallery";
 type LightboxProps = {
   images: GalleryImage[];
   initialIndex: number;
+  privateGallery?: boolean;
   onClose: () => void;
 };
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
 
-function getImageUrl(path: string) {
+function getImageUrl(path: string, privateGallery = false) {
   if (path.startsWith("http://") || path.startsWith("https://")) {
     return path;
+  }
+
+  if (privateGallery) {
+    return new URL(path, API_URL).toString();
   }
 
   return `${API_URL}${path}`;
@@ -22,6 +27,7 @@ function getImageUrl(path: string) {
 export default function Lightbox({
   images,
   initialIndex,
+  privateGallery = false,
   onClose,
 }: LightboxProps) {
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
@@ -102,8 +108,9 @@ export default function Lightbox({
 
         <img
           key={currentImage.large}
-          src={getImageUrl(currentImage.large)}
+          src={getImageUrl(currentImage.large, privateGallery)}
           alt={currentImage.name}
+          crossOrigin={privateGallery ? "use-credentials" : undefined}
           className="max-h-full max-w-full object-contain"
         />
 
@@ -136,12 +143,13 @@ export default function Lightbox({
                   : "border-transparent opacity-50 hover:opacity-100"
               }`}
             >
-              <img
-                src={getImageUrl(image.thumbnail)}
-                alt={`View image ${index + 1}`}
-                loading="lazy"
-                className="h-full w-full object-cover cursor-pointer"
-              />
+            <img
+              src={getImageUrl(image.thumbnail, privateGallery)}
+              alt={`View image ${index + 1}`}
+              crossOrigin={privateGallery ? "use-credentials" : undefined}
+              loading="lazy"
+              className="h-full w-full object-cover cursor-pointer"
+            />
             </button>
           ))}
         </div>

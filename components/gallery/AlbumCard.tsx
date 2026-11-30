@@ -6,12 +6,14 @@ type AlbumCardProps = {
   album: Album;
   categorySlug: string;
   hrefPrefix?: string;
+  privateGallery?: boolean;
 };
 
 export default function AlbumCard({
   album,
   categorySlug,
   hrefPrefix = "/gallery",
+  privateGallery = false,
 }: AlbumCardProps) {
   const imageCount = album.imageCount ?? 0;
 
@@ -25,6 +27,7 @@ export default function AlbumCard({
         <CoverCollage
           covers={album.covers}
           alt={album.name}
+          privateGallery={privateGallery}
         />
 
         {/* 1. Varmare och mjukare gradient i botten (kombinerar mörkt med en hint av varm brun/bärton) */}

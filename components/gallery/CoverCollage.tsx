@@ -6,11 +6,13 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL;
 type CoverCollageProps = {
   covers?: GalleryCover[];
   alt: string;
+  privateGallery?: boolean;
 };
 
 export default function CoverCollage({
   covers = [],
   alt,
+  privateGallery = false,
 }: CoverCollageProps) {
   const firstImage = covers[0];
 
@@ -25,7 +27,12 @@ export default function CoverCollage({
   return (
     <div className="relative aspect-square w-full overflow-hidden rounded-lg">
       <img
-        src={`${API_URL}${firstImage.thumbnail}`}
+        src={
+          privateGallery
+            ? new URL(firstImage.thumbnail, API_URL).toString()
+            : `${API_URL}${firstImage.thumbnail}`
+        }
+        crossOrigin={privateGallery ? "use-credentials" : undefined}
         alt={alt}
         className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
       />

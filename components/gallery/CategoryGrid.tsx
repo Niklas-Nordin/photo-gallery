@@ -4,11 +4,13 @@ import CategoryCard from "./CategoryCard";
 type CategoryGridProps = {
   categories: Category[];
   hrefPrefix?: string;
+  privateGallery?: boolean;
 };
 
 export default function CategoryGrid({
   categories,
   hrefPrefix = "/gallery",
+  privateGallery = false,
 }: CategoryGridProps) {
   if (categories.length === 0) {
     return <p>No categories found.</p>;
@@ -22,6 +24,7 @@ export default function CategoryGrid({
           key={category.slug}
           category={category}
           hrefPrefix={hrefPrefix}
+          privateGallery={privateGallery}
         />
       ))}
     </div>

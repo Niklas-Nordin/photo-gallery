@@ -6,12 +6,14 @@ type AlbumGridProps = {
   albums: Album[];
   categorySlug: string;
   hrefPrefix?: string;
+  privateGallery?: boolean;
 };
 
 export default function AlbumGrid({
   albums,
   categorySlug,
   hrefPrefix = "/gallery",
+  privateGallery = false,
 }: AlbumGridProps) {
   if (albums.length === 0) {
     return <p>No albums found.</p>;
@@ -29,6 +31,7 @@ export default function AlbumGrid({
             album={album}
             categorySlug={categorySlug}
             hrefPrefix={hrefPrefix}
+            privateGallery={privateGallery}
           />
         ))}
       </div>
