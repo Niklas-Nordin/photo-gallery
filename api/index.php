@@ -378,11 +378,9 @@ $search = $_GET['search'] ?? null;
 |--------------------------------------------------------------------------
 */
 
+
 if ($search !== null) {
     $searchTerm = trim($search);
-
-    $matchedCategories = [];
-    $matchedAlbums = [];
 
     $normalizeSearch = function ($value) {
         $value = mb_strtolower($value, 'UTF-8');
@@ -396,7 +394,21 @@ if ($search !== null) {
 
     $normalizedTerm = $normalizeSearch($searchTerm);
 
-    if ($searchTerm !== '') {
+    $searchGallery = function ($galleryPath, $private) use (
+        $allowedExtensions,
+        $normalizeSearch,
+        $normalizedTerm
+    ) {
+        $matchedCategories = [];
+        $matchedAlbums = [];
+
+        if ($searchTerm === '' || !is_dir($galleryPath)) {
+            return [
+                'categories' => [],
+                'albums' => []
+            ];
+        }
+
         foreach (scandir($galleryPath) as $categoryName) {
             if ($categoryName === '.' || $categoryName === '..') {
                 continue;
@@ -415,11 +427,10 @@ if ($search !== null) {
                 $normalizedTerm
             );
 
-            // Lägg till kategorin om dess namn matchar.
             if ($categoryMatches) {
                 $matchedCategories[] = [
                     'name' => $categoryDisplayName,
-                    'slug' => $categoryName,
+                    'slug' => $categoryName
                 ];
             }
 
@@ -450,10 +461,9 @@ if ($search !== null) {
                     $categoryName,
                     $albumName,
                     $allowedExtensions,
-                    $isPrivate
+                    $private
                 );
 
-                // Hoppa över album som inte innehåller giltiga bilder.
                 if (count($images) === 0) {
                     continue;
                 }
@@ -465,8 +475,6 @@ if ($search !== null) {
                     $normalizedTerm
                 );
 
-                // Om kategorinamnet matchar ska dess album också
-                // kunna hittas genom den globala sökningen.
                 if (!$albumMatches && !$categoryMatches) {
                     continue;
                 }
@@ -476,7 +484,7 @@ if ($search !== null) {
                 foreach (array_slice($images, 0, 4) as $image) {
                     $covers[] = [
                         'name' => $image['name'],
-                        'thumbnail' => $image['thumbnail'],
+                        'thumbnail' => $image['thumbnail']
                     ];
                 }
 
@@ -487,16 +495,36 @@ if ($search !== null) {
                     'categoryName' => $categoryDisplayName,
                     'categorySlug' => $categoryName,
                     'imageCount' => count($images),
-                    'covers' => $covers,
+                    'covers' => $covers
                 ];
             }
         }
+
+        return [
+            'categories' => $matchedCategories,
+            'albums' => $matchedAlbums
+        ];
+    };
+
+    // Sök alltid i det publika galleriet.
+    $publicResults = $searchGallery($publicPath, false);
+
+    // Privata resultat hämtas endast om användaren är inloggad.
+    $privateResults = [
+        'categories' => [],
+        'albums' => []
+    ];
+
+    if (privateGalleryIsAuthenticated()) {
+        $privateResults = $searchGallery($privatePath, true);
     }
 
     echo json_encode(
         [
-            'categories' => $matchedCategories,
-            'albums' => $matchedAlbums,
+            'categories' => $publicResults['categories'],
+            'albums' => $publicResults['albums'],
+            'privateCategories' => $privateResults['categories'],
+            'privateAlbums' => $privateResults['albums']
         ],
         JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT
     );

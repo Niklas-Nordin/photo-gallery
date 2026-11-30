@@ -6,6 +6,14 @@ import Link from "next/link";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
+function getThumbnailUrl(thumbnail: string) {
+  if (thumbnail.startsWith("/gallery-api/")) {
+    return new URL(thumbnail, API_URL).toString();
+  }
+
+  return `${API_URL}${thumbnail}`;
+}
+
 type SearchCategory = {
   name: string;
   slug: string;
@@ -26,6 +34,8 @@ type SearchAlbum = {
 type SearchResponse = {
   categories: SearchCategory[];
   albums: SearchAlbum[];
+  privateCategories: SearchCategory[];
+  privateAlbums: SearchAlbum[];
 };
 
 export default function GallerySearch() {
@@ -34,6 +44,8 @@ export default function GallerySearch() {
   const [results, setResults] = useState<SearchResponse>({
     categories: [],
     albums: [],
+    privateCategories: [],
+    privateAlbums: []
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -71,7 +83,7 @@ export default function GallerySearch() {
     const searchTerm = query.trim();
 
     if (!searchTerm) {
-      setResults({ categories: [], albums: [] });
+      setResults({ categories: [], albums: [], privateCategories: [], privateAlbums: [] });
       setError("");
       setLoading(false);
       return;
@@ -88,10 +100,13 @@ export default function GallerySearch() {
           throw new Error("API-adressen saknas.");
         }
 
-        const response = await fetch(
-          `${API_URL}/?search=${encodeURIComponent(searchTerm)}`,
-          { signal: controller.signal }
-        );
+      const response = await fetch(
+        `${API_URL}/?search=${encodeURIComponent(searchTerm)}`,
+        {
+          signal: controller.signal,
+          credentials: "include",
+        }
+      );
 
         if (!response.ok) {
           throw new Error("Sökningen kunde inte genomföras.");
@@ -108,7 +123,7 @@ export default function GallerySearch() {
         }
 
         setError("Kunde inte hämta sökresultaten. Försök igen.");
-        setResults({ categories: [], albums: [] });
+        setResults({ categories: [], albums: [], privateCategories: [], privateAlbums: [] });
       } finally {
         if (!controller.signal.aborted) {
           setLoading(false);
@@ -124,7 +139,10 @@ export default function GallerySearch() {
 
   const hasQuery = query.trim().length > 0;
   const hasResults =
-    results.categories.length > 0 || results.albums.length > 0;
+    results.categories.length > 0 ||
+    results.albums.length > 0 ||
+    results.privateCategories.length > 0 ||
+    results.privateAlbums.length > 0;
 
   return (
     <div ref={searchRef} className="relative z-30 w-full">
@@ -240,6 +258,30 @@ export default function GallerySearch() {
             </div>
           )}
 
+          {/* Privata kategorier */}
+          {!error && results.privateCategories.length > 0 && (
+            <div className="mt-4 space-y-2">
+              <h2 className="font-semibold text-[var(--wine-red)]">
+                Privata kategorier
+              </h2>
+
+              {results.privateCategories.map((category) => (
+                <Link
+                  key={category.slug}
+                  href={`/private/${category.slug}`}
+                  onClick={() => setIsOpen(false)}
+                  className="block rounded-lg px-3 py-3 text-[var(--coffee-text)] hover:bg-[var(--coffee-background)]"
+                >
+                  <span className="font-medium">{category.name}</span>
+
+                  <span className="ml-2 text-sm text-[var(--coffee-text)]">
+                    Privat kategori
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
+
           {/* Album */}
           {!error && results.albums.length > 0 && (
             <div className="mt-4 space-y-2">
@@ -256,7 +298,7 @@ export default function GallerySearch() {
                 >
                   {album.covers[0] && (
                     <img
-                      src={`${API_URL}${album.covers[0].thumbnail}`}
+                      src={getThumbnailUrl(album.covers[0].thumbnail)}
                       alt=""
                       className="h-16 w-20 shrink-0 rounded-md object-cover"
                     />
@@ -273,6 +315,50 @@ export default function GallerySearch() {
                   </span>
                 </Link>
               ))}
+            </div>
+          )}
+
+          {/* Privata album */}
+          {!error && results.privateAlbums.length > 0 && (
+            <div className="mt-4 space-y-2">
+              <h2 className="font-semibold text-[var(--wine-red)]">
+                Privata album
+              </h2>
+
+              {results.privateAlbums.map((album) => {
+
+                return (
+                  <Link
+                    key={`${album.categorySlug}-${album.slug}`}
+                    href={`/private/${album.categorySlug}/${album.slug}`}
+                    onClick={() => setIsOpen(false)}
+                    className="flex items-center gap-3 rounded-lg p-3 text-[var(--coffee-text)] hover:bg-[var(--coffee-background)]"
+                  >
+                    {album.covers[0] && (
+                      <img
+                        src={getThumbnailUrl(album.covers[0].thumbnail)}
+                        alt=""
+                        crossOrigin="use-credentials"
+                        className="h-16 w-20 shrink-0 rounded-md object-cover"
+                      />
+                    )}
+
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-medium">
+                        {album.name}
+                      </span>
+
+                      <span className="block text-sm text-[var(--coffee-text)]">
+                        {album.categoryName} · {album.imageCount} bilder
+                      </span>
+
+                      <span className="block text-xs text-[var(--wine-red)]">
+                        Privat album
+                      </span>
+                    </span>
+                  </Link>
+                );
+              })}
             </div>
           )}
 
