@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import type { Album, Category } from "@/types/gallery";
 import ImageGrid from "@/components/gallery/ImageGrid";
-import PreviousPageButton from "@/components/gallery/PreviousPageButton";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -72,17 +71,10 @@ export default function PrivateAlbumPage() {
           (item) => item.slug === albumSlug
         );
 
-        console.log("URL album slug:", albumSlug);
-console.log("Albums from API:", albums);
-console.log("Matched album:", currentAlbum);
-
         if (!currentAlbum) {
           throw new Error("Album not found.");
         }
 
-        console.log("Category name:", currentCategory.name);
-console.log("Album slug:", currentAlbum.slug);
-console.log("Album folder:", currentAlbum.folder);
         const imagesResponse = await fetch(
           `${API_URL}/?scope=private&category=${encodeURIComponent(currentCategory.name)}&album=${encodeURIComponent(currentAlbum.slug)}`,
           { credentials: "include" }
@@ -93,8 +85,6 @@ console.log("Album folder:", currentAlbum.folder);
         }
 
         const result: Album = await imagesResponse.json();
-        console.log("Image response status:", imagesResponse.status);
-console.log("Image response data:", result);
 
         setData(result);
       } catch (error) {
@@ -118,8 +108,6 @@ console.log("Image response data:", result);
 
   return (
     <main className="px-6 py-10">
-      <PreviousPageButton href={`/private/${categorySlug}`} />
-
       <h1 className="mb-6 text-3xl font-bold">{data.name}</h1>
 
       <ImageGrid images={data.images ?? []} privateGallery />
