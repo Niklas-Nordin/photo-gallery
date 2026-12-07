@@ -6,6 +6,7 @@ import CategoryGrid from "@/components/gallery/CategoryGrid";
 import PreviousPageButton from "@/components/gallery/PreviousPageButton";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
+const AUTH_EVENT = "private-gallery-auth-change";
 
 export default function PrivatePage() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
@@ -82,31 +83,34 @@ export default function PrivatePage() {
 
       setPassword("");
       setIsAuthenticated(true);
+
+      window.dispatchEvent(
+        new CustomEvent(AUTH_EVENT, { detail: true })
+      );
     } catch (error) {
       console.error("Login failed:", error);
       setError("Something went wrong. Please try again.");
     }
   }
 
-  async function handleLogout() {
-    try {
-      const response = await fetch(`${API_URL}/?action=logout`, {
-        method: "POST",
-        credentials: "include",
-      });
+  useEffect(() => {
+    function handleAuthChange(event: Event) {
+      const customEvent = event as CustomEvent<boolean>;
 
-      if (!response.ok) {
-        throw new Error("Could not log out.");
+      setIsAuthenticated(customEvent.detail);
+
+      if (!customEvent.detail) {
+        setCategories([]);
+        setError("");
       }
-
-      setIsAuthenticated(false);
-      setCategories([]);
-      setError("");
-    } catch (error) {
-      console.error("Logout failed:", error);
-      setError("Could not log out. Please try again.");
     }
-  }
+
+    window.addEventListener(AUTH_EVENT, handleAuthChange);
+
+    return () => {
+      window.removeEventListener(AUTH_EVENT, handleAuthChange);
+    };
+  }, []);
 
   if (loading && isAuthenticated === null) {
     return <p className="p-6">Checking authentication...</p>;
@@ -156,14 +160,6 @@ export default function PrivatePage() {
                 Choose a category to view its albums.
               </p>
             </div>
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="shrink-0 rounded-full border border-[var(--wine-red)]/20 bg-[var(--wine-red)] px-4 py-2 text-sm text-white transition hover:bg-[var(--wine-red)]/80"
-            >
-              Log out
-            </button>
           </div>
 
           {loading ? (

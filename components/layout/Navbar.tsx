@@ -2,12 +2,16 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import GallerySearch from "../gallery/GallerySearch";
 import { usePathname } from "next/navigation";
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL;
+const AUTH_EVENT = "private-gallery-auth-change";
+
 function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   const toggleMenu = () => {
     setIsOpen((prev) => !prev);
@@ -31,6 +35,58 @@ function Navbar() {
     }`;
   };
 
+  useEffect(() => {
+    async function checkAuth() {
+      try {
+        const response = await fetch(`${API_URL}/?action=status`, {
+          credentials: "include",
+        });
+
+        const data = await response.json();
+        setIsAuthenticated(data.authenticated === true);
+      } catch (error) {
+        console.error("Could not check authentication:", error);
+        setIsAuthenticated(false);
+      }
+    }
+
+    function handleAuthChange(event: Event) {
+      const customEvent = event as CustomEvent<boolean>;
+      setIsAuthenticated(customEvent.detail);
+    }
+
+    checkAuth();
+
+    window.addEventListener(AUTH_EVENT, handleAuthChange);
+
+    return () => {
+      window.removeEventListener(AUTH_EVENT, handleAuthChange);
+    };
+  }, []);
+
+  async function handleLogout() {
+    try {
+      const response = await fetch(`${API_URL}/?action=logout`, {
+        method: "POST",
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        throw new Error("Logout failed");
+      }
+
+      setIsAuthenticated(false);
+      closeMenu();
+
+      window.dispatchEvent(
+        new CustomEvent(AUTH_EVENT, { detail: false })
+      );
+    } catch (error) {
+      console.error("Logout failed:", error);
+      alert("Could not log out. Please try again.");
+    }
+  }
+
   return (
     <nav className="sticky top-0 z-50 border-b border-[var(--border-color)] bg-wine-red px-4 py-3 text-[var(--background)] sm:px-6">
 
@@ -47,7 +103,7 @@ function Navbar() {
         </Link>
 
         {/* Desktop navigation */}
-        <div className="hidden items-center justify-center gap-4 text-base lg:flex xl:gap-8 xl:text-lg">
+        <div className="hidden items-center justify-center gap-4 text-base lg:flex xl:gap-6 xl:text-lg">
           <Link href="/" className={getLinkClass("/")} onClick={closeMenu}>
             Home
           </Link>
@@ -65,9 +121,21 @@ function Navbar() {
           </Link>
         </div>
 
-        {/* Desktop search */}
-        <div className="hidden w-110 justify-self-end lg:block">
-          <GallerySearch />
+        {/* Desktop search + logout */}
+          <div className="hidden min-w-0 items-center justify-self-end gap-3 lg:flex">
+            <div className="w-40 xl:w-64 2xl:w-80">
+              <GallerySearch />
+            </div>
+
+            {isAuthenticated && (
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-white/15 xl:text-lg"
+              >
+                Log out
+              </button>
+            )}
         </div>
 
         {/* Mobile menu button */}
@@ -142,6 +210,15 @@ function Navbar() {
             <Link href="/contact" onClick={closeMenu} className={getLinkClass("/contact")}>
               Contact
             </Link>
+            {isAuthenticated && (
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="mt-auto w-full cursor-pointer rounded-xl bg-[var(--wine-red)] px-6 py-3 text-sm font-medium text-white transition-colors hover:opacity-90"
+              >
+                Log out
+              </button>
+            )}
           </div>
         </div>
       )}
